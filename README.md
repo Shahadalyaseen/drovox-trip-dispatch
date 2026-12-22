@@ -196,4 +196,4 @@ I used **Claude (Anthropic)** as a coding assistant. This was my first Spring Bo
 
 ## Time spent
 
-_TODO: roughly how long it took you._
+About **6 hours** in total: the project setup first, then most of the work in one session (rules, import, API, tests, page). This includes time spent learning Spring Boot, since it was my first project with it, and testing and reviewing the code.
