@@ -56,7 +56,8 @@ dispatch/                  the Spring Boot application
     web/                     controllers, DTOs, GlobalExceptionHandler (single error format)
   src/main/resources/
     application.properties   database, fixed time, import settings
-    static/index.html        the dispatcher page
+    static/index.html        the dispatcher page (branded "Etzan", reusing the look of my Etzan project)
+    static/images/           Etzan wordmark, dispatch icon (SVG) and illustration
   src/test/java/...          tests
 ```
 
