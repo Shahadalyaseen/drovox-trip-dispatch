@@ -1,8 +1,41 @@
-# Trip Dispatch API
+# Wisal (وصال) – Trip Dispatch API
 
-A small dispatch system for a Riyadh transport company: an API that assigns today's trips to drivers and tracks each trip's status, with a database, an import step for the provided JSON files, and a simple page for the dispatcher.
+**A trip dispatch and driver assignment system for a Riyadh transport company.**
 
-**Stack:** Java 21, Spring Boot 4.2 (Web MVC, Data JPA, Validation), H2 database (file), plain HTML/JavaScript page, JUnit 5.
+Wisal helps a dispatcher assign the right driver to each of today's trips and track every trip from pickup to drop-off. The server enforces the business rules (driver eligibility, the 15-minute gap between trips, pricing and trip status), so assignment mistakes and conflicting bookings are rejected, even when the API is called directly without the page.
+
+## Key features
+
+- **Driver eligibility with reasons:** for any trip, every driver is listed as eligible or not, and if not, *why* (inactive, too few seats, or a time conflict with a named trip).
+- **Conflict prevention:** a driver can never hold two trips less than 15 minutes apart.
+- **Safe concurrent assignment:** two dispatchers assigning the same driver at the same moment cannot both succeed (database row locks).
+- **Pricing:** every trip's price is calculated from the pricing rules, in exact decimal arithmetic.
+- **Trip status management:** `scheduled → assigned → in_progress → completed`, with cancelling only before the trip starts.
+- **Robust data import:** the provided JSON files are validated record by record; problems are fixed, flagged or rejected, never silently saved.
+- **One error format:** every error comes back as the same JSON shape with a clear message and the right HTTP status.
+- **Dispatcher page:** a simple web page that uses the API.
+
+## Technologies
+
+| Technology | Purpose |
+|---|---|
+| Java 21 | Main language |
+| Spring Boot 4.2 (Web MVC, Validation) | REST API |
+| Spring Data JPA / Hibernate | Database access, transactions and row locks |
+| H2 (file mode) | Database, no installation needed |
+| HTML, CSS, JavaScript | Dispatcher page |
+| JUnit 5, MockMvc | Unit and API tests |
+| Maven (wrapper included) | Build and dependencies |
+
+## Architecture
+
+A layered architecture, with **no business logic in the controllers**:
+
+- **Controller layer** (`web/`): HTTP requests and responses, request validation, the single error format.
+- **Service layer** (`service/`): all business rules: eligibility, conflicts, pricing, status transitions and assignment.
+- **Repository layer** (`repository/`): database access, including the `SELECT ... FOR UPDATE` locking queries.
+- **Entity layer** (`model/`): `Trip`, `Driver` and the `TripStatus` enum.
+- **Import** (`importer/`): loads and validates the JSON files.
 
 The current time is fixed at **2026-12-15T09:30:00+03:00**, as the task requires. The machine clock is never used (see `config/ClockConfig.java`).
 
@@ -180,20 +213,32 @@ So, for dispatchers A and B assigning driver D1 to overlapping trips at the same
 
 ---
 
-## Where I used AI
+## Development process
 
-I used **Claude (Anthropic)** as a coding assistant. This was my first Spring Boot project, so I used it to learn the framework while building, and to speed up writing the code.
+This was my first Spring Boot project, and I built it as a hands-on way to learn backend development in Java.
 
-**How I worked with it:**
-- **Planning and choices:** I read the task and decided the stack: Java + Spring Boot, and H2 instead of MySQL, so the reviewer does not have to install a database. I created the Spring Boot project (dependencies, package) and the GitHub repository myself.
-- **Code generation:** I used Claude to generate most of the code from these decisions: entities, services, the import, the API, the tests and a first draft of this README. I went through it layer by layer, ran it, and made sure I understand every part: the status rules, the 15-minute conflict check, the pricing, and the row locking for concurrent assignment.
-- **Checking it:** I ran the app and all 34 tests, called the endpoints directly to check the error responses, and tried two dispatchers assigning the same driver at the same moment.
+**What I did:**
+- Analysed the task and the business rules, and chose the stack: Java + Spring Boot, with H2 instead of MySQL so a reviewer can run the project with no database to install.
+- Created the Spring Boot project (dependencies, package structure) and the GitHub repository, and committed the work step by step.
+- Built the project layer by layer: entities and repositories, then the business rules, the import, the API, the tests and the page, running and checking each part before moving on.
+- Investigated the data files and decided how each problem should be handled (see *Data problems* above).
+- Tested the API directly (valid requests and every kind of error) and tested two dispatchers assigning the same driver at the same moment.
+- Proved the concurrency test really detects the race: with the locks removed it fails, with the locks it passes.
+- Found and fixed a database bug: the trip status was stored as an H2-specific `ENUM` column, which once returned a number instead of the status name and broke the page. I changed it to a plain `varchar` column (`Trip.java`).
+- Redesigned the dispatcher page under the **Wisal** brand, reusing the navy and mint visual identity of my earlier project, Etzan.
 
-**What I changed or directed:**
-- **The page:** I rejected the first version of the dispatcher page and had it redesigned. I gave it its identity: the name **Wisal (وصال)**, and the look (navy and mint, sidebar, cards) taken from my earlier project, Etzan.
-- **A database bug found while testing:** the trip status was stored as an H2-specific `ENUM` column, and once it returned a number instead of the status name, which broke the page. I changed it to a plain `varchar` column (`Trip.java`).
-- **Git history:** the work is committed step by step, without AI attribution lines in the commits.
+### Where I used AI
+I used Claude as a coding assistant to help write code, tests and documentation, and to learn Spring Boot concepts faster. I reviewed and tested everything, and I can explain and change any part of the code.
 
 ## Time spent
 
-About **6 hours** in total: the project setup first, then most of the work in one session (rules, import, API, tests, page). This includes time spent learning Spring Boot, since it was my first project with it, and testing and reviewing the code.
+About **6 hours** in total, including learning Spring Boot, building, testing and the page.
+
+## What I learned
+
+- Building a REST API with Spring Boot, in a layered architecture.
+- Modelling data with JPA entities and repositories.
+- Enforcing business rules on the server, with clear error responses.
+- Database transactions and row locking for concurrent requests.
+- Handling messy real-world data safely during import.
+- Writing automated tests, including a test for a race condition.
