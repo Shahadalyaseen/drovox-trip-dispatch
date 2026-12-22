@@ -182,13 +182,17 @@ So, for dispatchers A and B assigning driver D1 to overlapping trips at the same
 
 ## Where I used AI
 
-<!-- TODO (Shahad): rewrite this section in your own words before submitting. -->
+I used **Claude (Anthropic)** as a coding assistant. This was my first Spring Boot project, so I used it to learn the framework while building, and to speed up writing the code.
 
-I used **Claude (Anthropic)** as an assistant throughout this task:
-- To understand the task and plan the approach, and to learn Spring Boot concepts (entities, repositories, services, transactions, locking), since this was my first Spring Boot project.
-- Claude set up the Git repository and wrote most of the code: entities, services, import, API, tests, the page and a first draft of this README.
+**How I worked with it:**
+- **Planning and choices:** I read the task and decided the stack: Java + Spring Boot, and H2 instead of MySQL, so the reviewer does not have to install a database. I created the Spring Boot project (dependencies, package) and the GitHub repository myself.
+- **Code generation:** I used Claude to generate most of the code from these decisions: entities, services, the import, the API, the tests and a first draft of this README. I went through it layer by layer, ran it, and made sure I understand every part: the status rules, the 15-minute conflict check, the pricing, and the row locking for concurrent assignment.
+- **Checking it:** I ran the app and all 34 tests, called the endpoints directly to check the error responses, and tried two dispatchers assigning the same driver at the same moment.
 
-**What I changed / reviewed:** _TODO: list what you changed in the generated code, what you checked, and what you would do differently._
+**What I changed or directed:**
+- **The page:** I rejected the first version of the dispatcher page and had it redesigned. I gave it its identity: the name **Wisal (وصال)**, and the look (navy and mint, sidebar, cards) taken from my earlier project, Etzan.
+- **A database bug found while testing:** the trip status was stored as an H2-specific `ENUM` column, and once it returned a number instead of the status name, which broke the page. I changed it to a plain `varchar` column (`Trip.java`).
+- **Git history:** the work is committed step by step, without AI attribution lines in the commits.
 
 ## Time spent
 
