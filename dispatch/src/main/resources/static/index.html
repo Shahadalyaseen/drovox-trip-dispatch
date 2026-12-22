@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip Dispatch</title>
+<style>
+  body { font-family: system-ui, "Segoe UI", Tahoma, sans-serif; margin: 0; padding: 16px 24px; background: #f6f7f9; color: #1f2328; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .muted { color: #6b7280; font-size: 13px; }
+  .bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .card b { font-size: 18px; display: block; }
+  input, select, button { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 6px; border: 1px solid #d1d5db; }
+  button { background: #fff; cursor: pointer; }
+  button:hover:not(:disabled) { background: #f3f4f6; }
+  button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.danger { color: #b91c1c; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  th { background: #f9fafb; font-size: 12px; text-transform: uppercase; color: #6b7280; }
+  td.actions { white-space: nowrap; }
+  td.actions button { margin: 0 4px 4px 0; padding: 4px 8px; font-size: 13px; }
+  .status { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .s-scheduled { background: #eef2ff; color: #3730a3; }
+  .s-assigned { background: #ecfeff; color: #155e75; }
+  .s-in_progress { background: #fef9c3; color: #854d0e; }
+  .s-completed { background: #dcfce7; color: #166534; }
+  .s-cancelled { background: #f3f4f6; color: #6b7280; }
+  .note { margin-top: 4px; font-size: 12px; color: #92400e; background: #fffbeb; border-radius: 4px; padding: 3px 6px; }
+  #error { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  #error ul { margin: 6px 0 0; padding-left: 20px; }
+  #error button { float: right; padding: 2px 8px; }
+  dialog { border: none; border-radius: 10px; padding: 18px 20px; width: min(560px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .driver { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f1f3; }
+  .driver .reasons { color: #b91c1c; font-size: 13px; margin: 4px 0 0; padding-left: 18px; }
+  .ok { color: #166534; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>Trip Dispatch</h1>
+<div class="muted">Today's trips. All times are Riyadh time (current time fixed at 09:30, 15 Dec 2026).</div>
+
+<div class="bar" id="summary"></div>
+
+<div id="error" role="alert"></div>
+
+<div class="bar">
+  <label>Status
+    <select id="statusFilter">
+      <option value="">All</option>
+      <option value="scheduled">Scheduled</option>
+      <option value="assigned">Assigned</option>
+      <option value="in_progress">In progress</option>
+      <option value="completed">Completed</option>
+      <option value="cancelled">Cancelled</option>
+    </select>
+  </label>
+  <label>Passenger <input id="search" type="search" placeholder="Search by name"></label>
+</div>
+
+<table>
+  <thead>
+    <tr><th>Time</th><th>Trip</th><th>Passenger</th><th>Route</th><th>Pax</th><th>Price</th><th>Status</th><th>Driver</th><th>Actions</th></tr>
+  </thead>
+  <tbody id="trips"><tr><td colspan="9">Loading...</td></tr></tbody>
+</table>
+
+<dialog id="assignDialog">
+  <h3 id="assignTitle" style="margin-top:0">Assign driver</h3>
+  <div id="driverList">Loading...</div>
+  <div style="text-align:right;margin-top:12px"><button onclick="assignDialog.close()">Close</button></div>
+</dialog>
+
+<script>
+const tripsBody = document.getElementById('trips');
+const errorBox = document.getElementById('error');
+const assignDialog = document.getElementById('assignDialog');
+const statusFilter = document.getElementById('statusFilter');
+const searchInput = document.getElementById('search');
+
+// ---------- API helper: every call goes through here, so every error is shown the same way ----------
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* empty or non-JSON body */ }
+  if (!res.ok) {
+    const err = new Error(data && data.message ? data.message : 'Request failed (HTTP ' + res.status + ')');
+    err.details = data && data.details ? data.details : [];
+    err.code = data && data.error;
+    throw err;
+  }
+  return data;
+}
+
+function showError(err) {
+  errorBox.innerHTML = '';
+  const close = document.createElement('button');
+  close.textContent = 'x';
+  close.onclick = () => errorBox.style.display = 'none';
+  const title = document.createElement('strong');
+  title.textContent = err.message;
+  errorBox.append(close, title);
+  if (err.code) errorBox.append(' (' + err.code + ')');
+  if (err.details && err.details.length) {
+    const ul = document.createElement('ul');
+    err.details.forEach(d => { const li = document.createElement('li'); li.textContent = d; ul.append(li); });
+    errorBox.append(ul);
+  }
+  errorBox.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function hideError() { errorBox.style.display = 'none'; }
+
+// ---------- formatting ----------
+const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const riyadhTime = iso => timeFmt.format(new Date(iso));
+
+function el(tag, text, className) {
+  const e = document.createElement(tag);
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (className) e.className = className;
+  return e;
+}
+
+function button(label, onClick, className) {
+  const b = el('button', label, className);
+  b.onclick = onClick;
+  return b;
+}
+
+// ---------- loading ----------
+async function loadSummary() {
+  const s = await api('GET', '/summary');
+  const box = document.getElementById('summary');
+  box.innerHTML = '';
+  for (const [status, count] of Object.entries(s.countsByStatus)) {
+    const card = el('div', null, 'card');
+    card.append(el('b', count), status.replace('_', ' '));
+    box.append(card);
+  }
+  const card = el('div', null, 'card');
+  card.style.borderColor = s.upcomingWithoutDriver ? '#f59e0b' : '#e5e7eb';
+  card.append(el('b', s.upcomingWithoutDriver), 'upcoming without driver');
+  box.append(card);
+}
+
+async function loadTrips() {
+  const params = new URLSearchParams();
+  if (statusFilter.value) params.set('status', statusFilter.value);
+  if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
+  const trips = await api('GET', '/trips?' + params);
+
+  tripsBody.innerHTML = '';
+  if (!trips.length) {
+    tripsBody.innerHTML = '<tr><td colspan="9" class="muted">No trips match.</td></tr>';
+    return;
+  }
+  trips.forEach(t => tripsBody.append(tripRow(t)));
+}
+
+function tripRow(t) {
+  const tr = document.createElement('tr');
+  tr.append(el('td', riyadhTime(t.startTime) + ' - ' + riyadhTime(t.endTime)));
+  tr.append(el('td', t.id));
+
+  const passenger = el('td');
+  passenger.dir = 'auto'; // Arabic names read right-to-left
+  passenger.append(el('div', t.passengerName));
+  if (t.importNote) passenger.append(el('div', 'Data note: ' + t.importNote, 'note'));
+  tr.append(passenger);
+
+  const route = el('td', t.pickup + ' → ' + (t.dropoff || '(no drop-off)'));
+  route.dir = 'auto';
+  tr.append(route);
+  tr.append(el('td', t.passengers));
+  tr.append(el('td', t.price != null ? Number(t.price).toFixed(2) + ' SAR' : 'n/a'));
+
+  const statusCell = el('td');
+  statusCell.append(el('span', t.status.replace('_', ' '), 'status s-' + t.status));
+  tr.append(statusCell);
+
+  tr.append(el('td', t.driver ? t.driver.name + ' (' + t.driver.id + ')' : '-'));
+
+  // Buttons only for moves that make sense now. The server checks every rule again anyway.
+  const actions = el('td', null, 'actions');
+  if (t.status === 'scheduled' || t.status === 'assigned') {
+    actions.append(button(t.status === 'assigned' ? 'Change driver' : 'Assign', () => openAssign(t), 'primary'));
+  }
+  if (t.status === 'assigned') {
+    actions.append(button('Start', () => act(t.id, 'start')));
+    actions.append(button('Unassign', () => act(t.id, 'unassign')));
+  }
+  if (t.status === 'in_progress') {
+    actions.append(button('Complete', () => act(t.id, 'complete')));
+  }
+  if (t.status === 'scheduled' || t.status === 'assigned') {
+    actions.append(button('Cancel', () => {
+      if (confirm('Cancel trip ' + t.id + '?')) act(t.id, 'cancel');
+    }, 'danger'));
+  }
+  tr.append(actions);
+  return tr;
+}
+
+async function refresh() {
+  try {
+    await Promise.all([loadTrips(), loadSummary()]);
+  } catch (err) {
+    showError(err);
+  }
+}
+
+// ---------- actions ----------
+async function act(tripId, action, body) {
+  hideError();
+  try {
+    await api('POST', '/trips/' + encodeURIComponent(tripId) + '/' + action, body);
+    assignDialog.close();
+  } catch (err) {
+    showError(err);
+  }
+  await refresh();
+}
+
+async function openAssign(trip) {
+  hideError();
+  document.getElementById('assignTitle').textContent =
+    'Assign driver to ' + trip.id + ' (' + riyadhTime(trip.startTime) + ', ' + trip.passengers + ' passengers)';
+  const list = document.getElementById('driverList');
+  list.textContent = 'Loading...';
+  assignDialog.showModal();
+
+  try {
+    const res = await api('GET', '/trips/' + encodeURIComponent(trip.id) + '/drivers');
+    list.innerHTML = '';
+    res.drivers.forEach(d => {
+      const row = el('div', null, 'driver');
+      const info = el('div');
+      info.append(el('div', d.driver.name + ' (' + d.driver.id + ')'));
+      info.append(el('div', d.driver.vehicleType + ', ' + d.driver.seats + ' seats' + (d.driver.active ? '' : ', inactive'), 'muted'));
+      if (d.eligible) {
+        info.append(el('div', d.assignedToThisTrip ? 'Currently assigned to this trip' : 'Eligible', 'ok'));
+      } else {
+        const ul = el('ul', null, 'reasons');
+        d.reasons.forEach(r => ul.append(el('li', r)));
+        info.append(ul);
+      }
+      const choose = button('Assign', () => act(trip.id, 'assign', { driverId: d.driver.id }), 'primary');
+      choose.disabled = !d.eligible || d.assignedToThisTrip || !res.tripAssignable;
+      row.append(info, choose);
+      list.append(row);
+    });
+  } catch (err) {
+    assignDialog.close();
+    showError(err);
+  }
+}
+
+// ---------- wiring ----------
+statusFilter.onchange = refresh;
+let searchTimer;
+searchInput.oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(refresh, 250); };
+refresh();
+</script>
+</body>
+</html>
