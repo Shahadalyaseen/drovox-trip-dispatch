@@ -43,8 +43,9 @@ public class Trip {
     @Column(name = "distance_km", precision = 10, scale = 2)
     private BigDecimal distanceKm;
 
+    /** Stored as plain text (e.g. "SCHEDULED"), not as H2's own ENUM column type. */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, columnDefinition = "varchar(20)")
     private TripStatus status;
 
     @ManyToOne
