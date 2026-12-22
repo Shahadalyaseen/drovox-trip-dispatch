@@ -1,0 +1,7 @@
+[
+  { "id": "D1", "name": "فهد العتيبي", "vehicle": { "type": "sedan", "seats": 4 }, "active": true },
+  { "id": "D2", "name": "نورة القحطاني", "vehicle": { "type": "van", "seats": 7 }, "active": true },
+  { "id": "D3", "name": "خالد الزهراني", "vehicle": { "type": "minibus", "seats": 12 }, "active": true },
+  { "id": "D4", "name": "سارة الشهري", "vehicle": { "type": "sedan", "seats": 4 }, "active": false },
+  { "id": "D5", "name": "عبدالله الدوسري", "vehicle": { "type": "van", "seats": 7 }, "active": true }
+]
