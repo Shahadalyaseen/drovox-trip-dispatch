@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Etzan Dispatch</title>
-<link rel="icon" href="images/etzan-dispatch-icon.svg" type="image/svg+xml">
+<title>Wisal Dispatch</title>
+<link rel="icon" href="images/wisal-icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  /* Etzan design tokens: navy + mint on a soft paper background */
+  /* Wisal design tokens: navy + mint on a soft paper background (same look as my Etzan project) */
   :root {
     --navy: #102D40;
     --navy2: #173D4C;
@@ -40,7 +40,8 @@
              padding: 1.3rem 1rem; background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto; }
   .brand { display: flex; align-items: center; gap: .7rem; padding: .4rem .5rem 0; }
   .brand .icon { width: 3rem; height: 3rem; }
-  .brand .wordmark { height: 2.3rem; display: block; }
+  .brand .wordmark { display: block; font-size: 2rem; font-weight: 700; line-height: 1.1;
+                     background: linear-gradient(135deg, #5a9f7c, #173D4C 55%, #102D40); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .brand small { display: block; color: var(--text-secondary); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; margin-top: .15rem; }
   .nav-title { font-size: .75rem; font-weight: 700; color: var(--text-secondary); letter-spacing: .06em; text-transform: uppercase; padding: 0 .7rem .4rem; }
   .nav-list { display: grid; gap: .3rem; }
@@ -185,9 +186,9 @@
 <div class="app-shell">
   <aside class="sidebar">
     <div class="brand">
-      <img class="icon" src="images/etzan-dispatch-icon.svg" alt="">
+      <img class="icon" src="images/wisal-icon.svg" alt="">
       <div>
-        <img class="wordmark" src="images/etzan-wordmark.png" alt="Etzan">
+        <span class="wordmark" lang="ar">وصال</span>
         <small>Trip Dispatch</small>
       </div>
     </div>
@@ -212,7 +213,7 @@
 
     <section class="hero">
       <div>
-        <h2>Every trip, in balance.</h2>
+        <h2>Every trip, connected.</h2>
         <p>Assign the right driver to each of today's trips and follow them from pickup to drop-off. Ineligible drivers come with a clear reason.</p>
         <div class="actions">
           <button class="button button-primary" onclick="showNeedsDriver()">Show trips that need a driver</button>
@@ -259,7 +260,7 @@
 <div class="messages" id="messages"></div>
 
 <script>
-// Line icons in the Etzan style: navy strokes with a mint dot.
+// Line icons: navy strokes with a mint dot.
 const ICON = {
   all: '<rect x="5" y="6" width="38" height="36" rx="7"/><path d="M14 17h20M14 25h20M14 33h12"/>',
   scheduled: '<rect x="6" y="9" width="36" height="32" rx="6"/><path d="M6 18h36M16 5v8M32 5v8"/>',
