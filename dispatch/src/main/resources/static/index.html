@@ -5,83 +5,200 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trip Dispatch</title>
 <style>
-  body { font-family: system-ui, "Segoe UI", Tahoma, sans-serif; margin: 0; padding: 16px 24px; background: #f6f7f9; color: #1f2328; }
-  h1 { margin: 0 0 4px; font-size: 22px; }
-  .muted { color: #6b7280; font-size: 13px; }
-  .bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
-  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
-  .card b { font-size: 18px; display: block; }
-  input, select, button { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 6px; border: 1px solid #d1d5db; }
-  button { background: #fff; cursor: pointer; }
-  button:hover:not(:disabled) { background: #f3f4f6; }
-  button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
-  button.danger { color: #b91c1c; }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; font-size: 14px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
-  th { background: #f9fafb; font-size: 12px; text-transform: uppercase; color: #6b7280; }
-  td.actions { white-space: nowrap; }
-  td.actions button { margin: 0 4px 4px 0; padding: 4px 8px; font-size: 13px; }
-  .status { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
-  .s-scheduled { background: #eef2ff; color: #3730a3; }
-  .s-assigned { background: #ecfeff; color: #155e75; }
-  .s-in_progress { background: #fef9c3; color: #854d0e; }
-  .s-completed { background: #dcfce7; color: #166534; }
-  .s-cancelled { background: #f3f4f6; color: #6b7280; }
-  .note { margin-top: 4px; font-size: 12px; color: #92400e; background: #fffbeb; border-radius: 4px; padding: 3px 6px; }
-  #error { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
-  #error ul { margin: 6px 0 0; padding-left: 20px; }
-  #error button { float: right; padding: 2px 8px; }
-  dialog { border: none; border-radius: 10px; padding: 18px 20px; width: min(560px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.2); }
-  .driver { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f1f3; }
-  .driver .reasons { color: #b91c1c; font-size: 13px; margin: 4px 0 0; padding-left: 18px; }
-  .ok { color: #166534; font-size: 13px; }
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --line: #e7eaf2;
+    --text: #0f172a;
+    --muted: #64748b;
+    --brand: #4f46e5;
+    --brand-soft: #eef2ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px rgba(15, 23, 42, .06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Tahoma, sans-serif; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- header ---------- */
+  header { background: linear-gradient(120deg, #1e1b4b, #312e81 60%, #4338ca); color: #fff; padding: 22px 32px 70px; }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1280px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.15); display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  .brand p { margin: 2px 0 0; font-size: 13px; opacity: .75; }
+  .clock { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); padding: 8px 14px; border-radius: 999px; font-size: 13px; }
+  .clock b { font-size: 15px; }
+
+  main { max-width: 1280px; margin: -48px auto 40px; padding: 0 32px; }
+
+  /* ---------- stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .stat { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); border: 1px solid transparent; }
+  .stat .label { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+  .stat .value { font-size: 26px; font-weight: 700; margin-top: 2px; }
+  .stat.alert { border-color: #fcd34d; background: linear-gradient(180deg, #fffbeb, #fff); }
+  .stat.alert .value { color: var(--amber); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* ---------- toolbar ---------- */
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 22px 0 12px; }
+  .tabs { display: flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 12px; box-shadow: var(--shadow); flex-wrap: wrap; }
+  .tab { border: 0; background: transparent; padding: 7px 12px; border-radius: 9px; color: var(--muted); font-weight: 550; display: flex; align-items: center; gap: 6px; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--brand); color: #fff; }
+  .tab .count { font-size: 11.5px; background: rgba(100,116,139,.12); padding: 0 7px; border-radius: 999px; }
+  .tab.active .count { background: rgba(255,255,255,.25); }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 12px; padding: 0 12px; box-shadow: var(--shadow); width: 280px; }
+  .search input { border: 0; outline: 0; padding: 10px 0; font: inherit; width: 100%; background: transparent; }
+
+  /* ---------- trips table ---------- */
+  .panel { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 12px 16px; background: #fafbfe; border-bottom: 1px solid var(--line); }
+  td { padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: #fafbff; }
+  .time { white-space: nowrap; }
+  .time b { font-size: 16px; display: block; }
+  .time .small { display: block; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  .passenger { font-weight: 600; }
+  .route { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; row-gap: 4px; align-items: center; max-width: 260px; }
+  .route .dot.from { background: var(--green); }
+  .route .dot.to { background: var(--red); }
+  .price { font-weight: 650; white-space: nowrap; }
+  .na { color: var(--muted); font-weight: 400; font-style: italic; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pill .dot { width: 6px; height: 6px; background: currentColor; }
+  .s-scheduled { background: #eef2ff; color: #4338ca; }
+  .s-assigned { background: #e0f2fe; color: #0369a1; }
+  .s-in_progress { background: #fef3c7; color: #b45309; }
+  .s-completed { background: #dcfce7; color: #15803d; }
+  .s-cancelled { background: #f1f5f9; color: #64748b; }
+  .note { margin-top: 8px; display: flex; gap: 6px; font-size: 12px; color: #92400e; background: var(--amber-soft); border: 1px solid #fde68a; border-radius: 8px; padding: 6px 8px; max-width: 300px; }
+  .driver-cell { display: flex; align-items: center; gap: 10px; min-width: 170px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; flex: none; }
+  .unassigned { color: var(--muted); font-style: italic; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--text); padding: 6px 12px; border-radius: 9px; font-size: 13px; font-weight: 550; }
+  .btn:hover:not(:disabled) { border-color: #cbd5e1; background: #f8fafc; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: #4338ca; }
+  .btn.green { color: var(--green); border-color: #a7f3d0; background: var(--green-soft); }
+  .btn.danger { color: var(--red); border-color: #fecaca; background: #fff; }
+  .btn.danger:hover:not(:disabled) { background: var(--red-soft); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  [dir=auto] { text-align: left; } /* Arabic text reads right-to-left but stays aligned with the column */
+  .empty { text-align: center; padding: 48px; color: var(--muted); }
+
+  /* ---------- assign drawer ---------- */
+  .backdrop { position: fixed; inset: 0; z-index: 4; background: rgba(15,23,42,.35); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; z-index: 5; top: 0; right: 0; height: 100%; width: min(460px, 100%); background: #fff; box-shadow: -10px 0 40px rgba(15,23,42,.15); transform: translateX(100%); transition: transform .25s ease; display: flex; flex-direction: column; }
+  .drawer.open { transform: none; }
+  .drawer-head { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+  .drawer-head h2 { margin: 0; font-size: 17px; }
+  .close { border: 0; background: #f1f5f9; width: 32px; height: 32px; border-radius: 8px; font-size: 18px; color: var(--muted); }
+  .drawer-body { padding: 16px 22px; overflow-y: auto; flex: 1; }
+  .dcard { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: flex; gap: 12px; align-items: flex-start; }
+  .dcard.ok { border-color: #a7f3d0; }
+  .dcard.no { background: #fcfcfd; }
+  .dcard .info { flex: 1; }
+  .dcard .name { font-weight: 600; }
+  .badge-ok { color: var(--green); font-size: 12px; font-weight: 600; margin-top: 4px; }
+  .reasons { margin: 6px 0 0; padding: 0; list-style: none; }
+  .reasons li { font-size: 12.5px; color: var(--red); display: flex; gap: 6px; margin-top: 3px; }
+
+  /* ---------- toasts (errors + success) ---------- */
+  .toasts { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 20; width: min(420px, calc(100% - 40px)); }
+  .toast { background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(15,23,42,.18); padding: 12px 14px; display: flex; gap: 10px; border-left: 4px solid var(--green); animation: in .2s ease; }
+  .toast.error { border-left-color: var(--red); }
+  .toast .t-title { font-weight: 600; }
+  .toast .t-code { font-size: 11.5px; color: var(--muted); font-family: Consolas, monospace; }
+  .toast ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  .toast .x { border: 0; background: none; color: var(--muted); font-size: 18px; margin-left: auto; align-self: flex-start; }
+  @keyframes in { from { transform: translateY(8px); opacity: 0; } }
+
+  @media (max-width: 1000px) {
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    header, main { padding-left: 16px; padding-right: 16px; }
+    .panel { overflow-x: auto; }
+  }
 </style>
 </head>
 <body>
 
-<h1>Trip Dispatch</h1>
-<div class="muted">Today's trips. All times are Riyadh time (current time fixed at 09:30, 15 Dec 2026).</div>
+<header>
+  <div class="head-row">
+    <div class="brand">
+      <div class="logo">D</div>
+      <div>
+        <h1>Trip Dispatch</h1>
+        <p>Today's trips &middot; Riyadh &middot; Tuesday, 15 December 2026</p>
+      </div>
+    </div>
+    <div class="clock" title="The current time is fixed by the task">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      Now <b>09:30</b> Riyadh time
+    </div>
+  </div>
+</header>
 
-<div class="bar" id="summary"></div>
+<main>
+  <section class="stats" id="stats"></section>
 
-<div id="error" role="alert"></div>
+  <div class="toolbar">
+    <div class="tabs" id="tabs"></div>
+    <label class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Search passenger name...">
+    </label>
+  </div>
 
-<div class="bar">
-  <label>Status
-    <select id="statusFilter">
-      <option value="">All</option>
-      <option value="scheduled">Scheduled</option>
-      <option value="assigned">Assigned</option>
-      <option value="in_progress">In progress</option>
-      <option value="completed">Completed</option>
-      <option value="cancelled">Cancelled</option>
-    </select>
-  </label>
-  <label>Passenger <input id="search" type="search" placeholder="Search by name"></label>
-</div>
+  <div class="panel">
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Passenger</th><th>Route</th><th>Pax</th><th>Price</th><th>Status</th><th>Driver</th><th style="text-align:right">Actions</th></tr>
+      </thead>
+      <tbody id="trips"><tr><td colspan="8" class="empty">Loading trips...</td></tr></tbody>
+    </table>
+  </div>
+</main>
 
-<table>
-  <thead>
-    <tr><th>Time</th><th>Trip</th><th>Passenger</th><th>Route</th><th>Pax</th><th>Price</th><th>Status</th><th>Driver</th><th>Actions</th></tr>
-  </thead>
-  <tbody id="trips"><tr><td colspan="9">Loading...</td></tr></tbody>
-</table>
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-label="Assign driver">
+  <div class="drawer-head">
+    <div>
+      <h2 id="drawerTitle">Assign driver</h2>
+      <div class="small" id="drawerSub"></div>
+    </div>
+    <button class="close" onclick="closeDrawer()" aria-label="Close">&times;</button>
+  </div>
+  <div class="drawer-body" id="driverList"></div>
+</aside>
 
-<dialog id="assignDialog">
-  <h3 id="assignTitle" style="margin-top:0">Assign driver</h3>
-  <div id="driverList">Loading...</div>
-  <div style="text-align:right;margin-top:12px"><button onclick="assignDialog.close()">Close</button></div>
-</dialog>
+<div class="toasts" id="toasts"></div>
 
 <script>
-const tripsBody = document.getElementById('trips');
-const errorBox = document.getElementById('error');
-const assignDialog = document.getElementById('assignDialog');
-const statusFilter = document.getElementById('statusFilter');
-const searchInput = document.getElementById('search');
+const STATUSES = [
+  { key: 'scheduled', label: 'Scheduled', color: '#4338ca' },
+  { key: 'assigned', label: 'Assigned', color: '#0369a1' },
+  { key: 'in_progress', label: 'In progress', color: '#b45309' },
+  { key: 'completed', label: 'Completed', color: '#15803d' },
+  { key: 'cancelled', label: 'Cancelled', color: '#64748b' }
+];
+const AVATAR_COLORS = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#db2777', '#7c3aed'];
 
-// ---------- API helper: every call goes through here, so every error is shown the same way ----------
+let currentStatus = '';   // '' = all
+let lastSummary = null;
+
+// ---------- API helper: every call goes through here, so every error is handled the same way ----------
 async function api(method, path, body) {
   const res = await fetch(path, {
     method,
@@ -93,181 +210,250 @@ async function api(method, path, body) {
   if (!res.ok) {
     const err = new Error(data && data.message ? data.message : 'Request failed (HTTP ' + res.status + ')');
     err.details = data && data.details ? data.details : [];
-    err.code = data && data.error;
+    err.code = data && data.error ? data.error + ' · HTTP ' + res.status : 'HTTP ' + res.status;
     throw err;
   }
   return data;
 }
 
-function showError(err) {
-  errorBox.innerHTML = '';
-  const close = document.createElement('button');
-  close.textContent = 'x';
-  close.onclick = () => errorBox.style.display = 'none';
-  const title = document.createElement('strong');
-  title.textContent = err.message;
-  errorBox.append(close, title);
-  if (err.code) errorBox.append(' (' + err.code + ')');
-  if (err.details && err.details.length) {
-    const ul = document.createElement('ul');
-    err.details.forEach(d => { const li = document.createElement('li'); li.textContent = d; ul.append(li); });
-    errorBox.append(ul);
-  }
-  errorBox.style.display = 'block';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function hideError() { errorBox.style.display = 'none'; }
-
-// ---------- formatting ----------
-const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const riyadhTime = iso => timeFmt.format(new Date(iso));
-
-function el(tag, text, className) {
+// ---------- small DOM helpers ----------
+function el(tag, className, text) {
   const e = document.createElement(tag);
-  if (text !== undefined && text !== null) e.textContent = text;
   if (className) e.className = className;
+  if (text !== undefined && text !== null) e.textContent = text;
   return e;
 }
-
-function button(label, onClick, className) {
-  const b = el('button', label, className);
+function btn(label, className, onClick) {
+  const b = el('button', 'btn ' + (className || ''), label);
   b.onclick = onClick;
   return b;
 }
+const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const riyadhTime = iso => timeFmt.format(new Date(iso));
+const statusInfo = key => STATUSES.find(s => s.key === key);
 
-// ---------- loading ----------
-async function loadSummary() {
-  const s = await api('GET', '/summary');
-  const box = document.getElementById('summary');
-  box.innerHTML = '';
-  for (const [status, count] of Object.entries(s.countsByStatus)) {
-    const card = el('div', null, 'card');
-    card.append(el('b', count), status.replace('_', ' '));
-    box.append(card);
-  }
-  const card = el('div', null, 'card');
-  card.style.borderColor = s.upcomingWithoutDriver ? '#f59e0b' : '#e5e7eb';
-  card.append(el('b', s.upcomingWithoutDriver), 'upcoming without driver');
-  box.append(card);
+function avatar(driver) {
+  const a = el('div', 'avatar', driver.name.trim().charAt(0));
+  a.style.background = AVATAR_COLORS[parseInt(driver.id.replace(/\D/g, '') || '0', 10) % AVATAR_COLORS.length];
+  return a;
 }
 
+function statusPill(key) {
+  const p = el('span', 'pill s-' + key);
+  p.append(el('span', 'dot'), statusInfo(key) ? statusInfo(key).label : key);
+  return p;
+}
+
+// ---------- toasts: errors stay until closed, success disappears ----------
+function toast(type, title, code, details) {
+  const t = el('div', 'toast ' + type);
+  t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  const body = el('div');
+  body.append(el('div', 't-title', title));
+  if (code) body.append(el('div', 't-code', code));
+  if (details && details.length) {
+    const ul = el('ul');
+    details.forEach(d => ul.append(el('li', null, d)));
+    body.append(ul);
+  }
+  const x = el('button', 'x', '×');
+  x.onclick = () => t.remove();
+  t.append(body, x);
+  document.getElementById('toasts').append(t);
+  if (type !== 'error') setTimeout(() => t.remove(), 3500);
+}
+const showError = err => toast('error', err.message, err.code, err.details);
+
+// ---------- summary + tabs ----------
+function renderSummary(s) {
+  const stats = document.getElementById('stats');
+  stats.innerHTML = '';
+  STATUSES.forEach(st => {
+    const card = el('div', 'stat');
+    const label = el('div', 'label');
+    const dot = el('span', 'dot'); dot.style.background = st.color;
+    label.append(dot, st.label);
+    card.append(label, el('div', 'value', s.countsByStatus[st.key]));
+    stats.append(card);
+  });
+  const alertCard = el('div', 'stat' + (s.upcomingWithoutDriver ? ' alert' : ''));
+  alertCard.append(el('div', 'label', 'Upcoming, no driver'), el('div', 'value', s.upcomingWithoutDriver));
+  stats.append(alertCard);
+  renderTabs();
+}
+
+function renderTabs() {
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  const total = lastSummary ? Object.values(lastSummary.countsByStatus).reduce((a, b) => a + b, 0) : '';
+  [{ key: '', label: 'All' }, ...STATUSES].forEach(st => {
+    const t = el('button', 'tab' + (currentStatus === st.key ? ' active' : ''));
+    t.append(st.label);
+    const count = st.key ? (lastSummary ? lastSummary.countsByStatus[st.key] : '') : total;
+    t.append(el('span', 'count', count));
+    t.onclick = () => { currentStatus = st.key; renderTabs(); loadTrips().catch(showError); };
+    tabs.append(t);
+  });
+}
+
+// ---------- trips ----------
 async function loadTrips() {
   const params = new URLSearchParams();
-  if (statusFilter.value) params.set('status', statusFilter.value);
-  if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
+  if (currentStatus) params.set('status', currentStatus);
+  const q = document.getElementById('search').value.trim();
+  if (q) params.set('search', q);
   const trips = await api('GET', '/trips?' + params);
 
-  tripsBody.innerHTML = '';
+  const body = document.getElementById('trips');
+  body.innerHTML = '';
   if (!trips.length) {
-    tripsBody.innerHTML = '<tr><td colspan="9" class="muted">No trips match.</td></tr>';
+    const tr = el('tr'); const td = el('td', 'empty', 'No trips match your filters.');
+    td.colSpan = 8; tr.append(td); body.append(tr);
     return;
   }
-  trips.forEach(t => tripsBody.append(tripRow(t)));
+  trips.forEach(t => body.append(tripRow(t)));
 }
 
 function tripRow(t) {
-  const tr = document.createElement('tr');
-  tr.append(el('td', riyadhTime(t.startTime) + ' - ' + riyadhTime(t.endTime)));
-  tr.append(el('td', t.id));
+  const tr = el('tr');
+
+  const time = el('td', 'time');
+  time.append(el('b', null, riyadhTime(t.startTime)), el('span', 'small', 'to ' + riyadhTime(t.endTime)), el('span', 'small', t.durationMin + ' min'));
+  tr.append(time);
 
   const passenger = el('td');
-  passenger.dir = 'auto'; // Arabic names read right-to-left
-  passenger.append(el('div', t.passengerName));
-  if (t.importNote) passenger.append(el('div', 'Data note: ' + t.importNote, 'note'));
+  const name = el('div', 'passenger', t.passengerName); name.dir = 'auto';
+  passenger.append(name, el('div', 'small', t.id));
+  if (t.importNote) {
+    const note = el('div', 'note');
+    note.append(el('span', null, '⚠'), el('span', null, t.importNote));
+    passenger.append(note);
+  }
   tr.append(passenger);
 
-  const route = el('td', t.pickup + ' → ' + (t.dropoff || '(no drop-off)'));
-  route.dir = 'auto';
+  const route = el('td');
+  const r = el('div', 'route');
+  const from = el('span', null, t.pickup); from.dir = 'auto';
+  const to = el('span', t.dropoff ? null : 'na', t.dropoff || 'No drop-off'); to.dir = 'auto';
+  r.append(el('span', 'dot from'), from, el('span', 'dot to'), to);
+  route.append(r);
   tr.append(route);
-  tr.append(el('td', t.passengers));
-  tr.append(el('td', t.price != null ? Number(t.price).toFixed(2) + ' SAR' : 'n/a'));
 
-  const statusCell = el('td');
-  statusCell.append(el('span', t.status.replace('_', ' '), 'status s-' + t.status));
-  tr.append(statusCell);
+  tr.append(el('td', null, t.passengers));
 
-  tr.append(el('td', t.driver ? t.driver.name + ' (' + t.driver.id + ')' : '-'));
+  const price = el('td', 'price');
+  if (t.price != null) price.textContent = Number(t.price).toFixed(2) + ' SAR';
+  else price.append(el('span', 'na', 'n/a'));
+  tr.append(price);
 
-  // Buttons only for moves that make sense now. The server checks every rule again anyway.
-  const actions = el('td', null, 'actions');
-  if (t.status === 'scheduled' || t.status === 'assigned') {
-    actions.append(button(t.status === 'assigned' ? 'Change driver' : 'Assign', () => openAssign(t), 'primary'));
+  const status = el('td'); status.append(statusPill(t.status)); tr.append(status);
+
+  const driver = el('td');
+  if (t.driver) {
+    const cell = el('div', 'driver-cell');
+    const info = el('div');
+    const dn = el('div', null, t.driver.name); dn.dir = 'auto';
+    info.append(dn, el('div', 'small', t.driver.id + ' · ' + t.driver.vehicleType + ' · ' + t.driver.seats + ' seats'));
+    cell.append(avatar(t.driver), info);
+    driver.append(cell);
+  } else {
+    driver.append(el('span', 'unassigned', 'Not assigned'));
   }
+  tr.append(driver);
+
+  // Only the moves that make sense are shown. The server checks every rule again anyway.
+  const actionsTd = el('td');
+  const actions = el('div', 'actions');
+  const open = t.status === 'scheduled' || t.status === 'assigned';
+  if (open) actions.append(btn(t.status === 'assigned' ? 'Change driver' : 'Assign driver', 'primary', () => openDrawer(t)));
   if (t.status === 'assigned') {
-    actions.append(button('Start', () => act(t.id, 'start')));
-    actions.append(button('Unassign', () => act(t.id, 'unassign')));
+    actions.append(btn('Start', 'green', () => act(t.id, 'start', null, 'Trip ' + t.id + ' started')));
+    actions.append(btn('Unassign', '', () => act(t.id, 'unassign', null, 'Driver removed from ' + t.id)));
   }
-  if (t.status === 'in_progress') {
-    actions.append(button('Complete', () => act(t.id, 'complete')));
-  }
-  if (t.status === 'scheduled' || t.status === 'assigned') {
-    actions.append(button('Cancel', () => {
-      if (confirm('Cancel trip ' + t.id + '?')) act(t.id, 'cancel');
-    }, 'danger'));
-  }
-  tr.append(actions);
+  if (t.status === 'in_progress') actions.append(btn('Complete', 'green', () => act(t.id, 'complete', null, 'Trip ' + t.id + ' completed')));
+  if (open) actions.append(btn('Cancel', 'danger', () => {
+    if (confirm('Cancel trip ' + t.id + ' for ' + t.passengerName + '?')) act(t.id, 'cancel', null, 'Trip ' + t.id + ' cancelled');
+  }));
+  if (!actions.children.length) actions.append(el('span', 'small', 'No actions'));
+  actionsTd.append(actions);
+  tr.append(actionsTd);
   return tr;
 }
 
 async function refresh() {
   try {
-    await Promise.all([loadTrips(), loadSummary()]);
+    const [summary] = await Promise.all([api('GET', '/summary'), loadTrips()]);
+    lastSummary = summary;
+    renderSummary(summary);
   } catch (err) {
     showError(err);
   }
 }
 
 // ---------- actions ----------
-async function act(tripId, action, body) {
-  hideError();
+async function act(tripId, action, body, successMessage) {
   try {
     await api('POST', '/trips/' + encodeURIComponent(tripId) + '/' + action, body);
-    assignDialog.close();
+    closeDrawer();
+    toast('success', successMessage);
   } catch (err) {
     showError(err);
   }
   await refresh();
 }
 
-async function openAssign(trip) {
-  hideError();
-  document.getElementById('assignTitle').textContent =
-    'Assign driver to ' + trip.id + ' (' + riyadhTime(trip.startTime) + ', ' + trip.passengers + ' passengers)';
+// ---------- assign drawer ----------
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('backdrop').classList.remove('open');
+}
+
+async function openDrawer(trip) {
+  document.getElementById('drawerTitle').textContent = (trip.driver ? 'Change driver' : 'Assign driver') + ' · ' + trip.id;
+  document.getElementById('drawerSub').textContent =
+    riyadhTime(trip.startTime) + '–' + riyadhTime(trip.endTime) + ' · ' + trip.passengers + ' passenger' + (trip.passengers > 1 ? 's' : '');
   const list = document.getElementById('driverList');
-  list.textContent = 'Loading...';
-  assignDialog.showModal();
+  list.textContent = 'Checking drivers...';
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('backdrop').classList.add('open');
 
   try {
     const res = await api('GET', '/trips/' + encodeURIComponent(trip.id) + '/drivers');
     list.innerHTML = '';
-    res.drivers.forEach(d => {
-      const row = el('div', null, 'driver');
-      const info = el('div');
-      info.append(el('div', d.driver.name + ' (' + d.driver.id + ')'));
-      info.append(el('div', d.driver.vehicleType + ', ' + d.driver.seats + ' seats' + (d.driver.active ? '' : ', inactive'), 'muted'));
+    // eligible drivers first
+    const drivers = [...res.drivers].sort((a, b) => Number(b.eligible) - Number(a.eligible));
+    drivers.forEach(d => {
+      const card = el('div', 'dcard ' + (d.eligible ? 'ok' : 'no'));
+      const info = el('div', 'info');
+      const name = el('div', 'name', d.driver.name); name.dir = 'auto';
+      info.append(name, el('div', 'small', d.driver.id + ' · ' + d.driver.vehicleType + ' · ' + d.driver.seats + ' seats' + (d.driver.active ? '' : ' · inactive')));
       if (d.eligible) {
-        info.append(el('div', d.assignedToThisTrip ? 'Currently assigned to this trip' : 'Eligible', 'ok'));
+        info.append(el('div', 'badge-ok', d.assignedToThisTrip ? '✓ Currently on this trip' : '✓ Eligible'));
       } else {
-        const ul = el('ul', null, 'reasons');
-        d.reasons.forEach(r => ul.append(el('li', r)));
+        const ul = el('ul', 'reasons');
+        d.reasons.forEach(reason => { const li = el('li'); li.append(el('span', null, '✕'), el('span', null, reason)); ul.append(li); });
         info.append(ul);
       }
-      const choose = button('Assign', () => act(trip.id, 'assign', { driverId: d.driver.id }), 'primary');
+      const choose = btn('Assign', 'primary', () => act(trip.id, 'assign', { driverId: d.driver.id }, d.driver.name + ' assigned to ' + trip.id));
       choose.disabled = !d.eligible || d.assignedToThisTrip || !res.tripAssignable;
-      row.append(info, choose);
-      list.append(row);
+      card.append(avatar(d.driver), info, choose);
+      list.append(card);
     });
   } catch (err) {
-    assignDialog.close();
+    closeDrawer();
     showError(err);
   }
 }
 
 // ---------- wiring ----------
-statusFilter.onchange = refresh;
+document.getElementById('backdrop').onclick = closeDrawer;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 let searchTimer;
-searchInput.oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(refresh, 250); };
+document.getElementById('search').oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadTrips().catch(showError), 250);
+};
+renderTabs();
 refresh();
 </script>
 </body>
