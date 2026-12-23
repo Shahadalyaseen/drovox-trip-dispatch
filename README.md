@@ -228,7 +228,7 @@ This was my first Spring Boot project, and I built it as a hands-on way to learn
 - Redesigned the dispatcher page under the **Wisal** brand, reusing the navy and mint visual identity of my earlier project, Etzan.
 
 ### Where I used AI
-I used Claude as a coding assistant to help write code, tests and documentation, and to learn Spring Boot concepts faster. I reviewed and tested everything, and I can explain and change any part of the code.
+I used Claude as a coding assistant to help write code, tests and documentation, and to learn Spring Boot concepts faster. I reviewed and tested everything.
 
 ## Time spent
 
